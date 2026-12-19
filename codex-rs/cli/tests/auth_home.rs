@@ -51,7 +51,7 @@ fn auth_home_login_status_and_logout_preserve_existing_state() -> Result<()> {
             ])
             .assert()
             .success()
-            .stderr(contains("Logged in using an API key"));
+            .stderr(contains("API key configured"));
     }
     let second_before = std::fs::read(second.path().join("auth.json"))?;
     command(home.path(), first.path())?

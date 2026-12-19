@@ -919,6 +919,9 @@ async fn update_cli_and_daemon(
     } else if codex_login::read_codex_access_token_from_env().is_some() {
         eprintln!("Skipping the background server update because CODEX_ACCESS_TOKEN is set.");
         Ok(None)
+    } else if std::env::var_os(codex_login::CODEX_AUTH_HOME_ENV_VAR).is_some() {
+        eprintln!("Skipping the background server update because CODEX_AUTH_HOME is set.");
+        Ok(None)
     } else if std::env::var_os(codex_exec_server::CODEX_EXEC_SERVER_URL_ENV_VAR).is_some() {
         eprintln!("Skipping the background server update because CODEX_EXEC_SERVER_URL is set.");
         Ok(None)

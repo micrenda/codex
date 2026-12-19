@@ -464,6 +464,13 @@ fn daemon_eligibility_preserves_launch_options_and_explains_exclusions() {
             &[][..],
             LoaderOverrides::default(),
             false,
+            Some(codex_login::CODEX_AUTH_HOME_ENV_VAR),
+            "credential storage (CODEX_AUTH_HOME)",
+        ),
+        (
+            &[][..],
+            LoaderOverrides::default(),
+            false,
             Some(codex_exec_server::CODEX_EXEC_SERVER_URL_ENV_VAR),
             "executor selection (CODEX_EXEC_SERVER_URL)",
         ),
