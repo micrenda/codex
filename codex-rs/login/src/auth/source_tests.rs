@@ -149,7 +149,7 @@ async fn explicit_api_key_never_reloads_an_ambient_credential() -> anyhow::Resul
         home.path().to_path_buf(),
         AuthCredentialsStoreMode::File,
         AuthKeyringBackendKind::Direct,
-    )
+    )?
     .load()?
     .expect("ambient login remains stored");
     assert_eq!(stored.openai_api_key.as_deref(), Some("ambient-key"));
@@ -224,7 +224,7 @@ async fn legacy_identity_persistence_does_not_reload_credentials() -> anyhow::Re
         home.path().to_path_buf(),
         AuthCredentialsStoreMode::File,
         AuthKeyringBackendKind::Direct,
-    );
+    )?;
     let original = oauth("login-a", "token-1");
     let replacement = oauth("login-b", "token-2");
     let mut stored = original.get_current_auth_json().unwrap();
