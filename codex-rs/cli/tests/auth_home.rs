@@ -15,6 +15,20 @@ fn command(codex_home: &Path, auth_home: &Path) -> Result<assert_cmd::Command> {
 }
 
 #[test]
+fn auth_home_release_keeps_the_upstream_catalog_version() -> Result<()> {
+    assert_eq!(env!("CARGO_PKG_VERSION"), "0.179.0+auth-home.1");
+    assert_eq!(codex_models_manager::client_version_to_whole(), "0.179.0");
+    let home = tempfile::tempdir()?;
+    let auth = tempfile::tempdir()?;
+    command(home.path(), auth.path())?
+        .arg("--version")
+        .assert()
+        .success()
+        .stdout(contains("codex-cli 0.179.0+auth-home.1"));
+    Ok(())
+}
+
+#[test]
 fn auth_home_login_status_and_logout_preserve_existing_state() -> Result<()> {
     let home = tempfile::tempdir()?;
     let first = tempfile::tempdir()?;
