@@ -25,6 +25,13 @@ keyring namespace and any fallback file. Login, token refresh, and logout all
 operate on the selected namespace. `ephemeral` remains in-memory and ignores
 `CODEX_AUTH_HOME`.
 
+The local TUI uses an embedded backend instead of automatically attaching to or
+starting a shared background daemon when this variable is present. Package updates
+also leave the shared daemon alone. For a foreground `codex app-server`, set the
+variable in that server's environment. With an explicit remote connection, the
+server's environment and credentials are authoritative; setting the variable only
+on a remote client does not select the server's account.
+
 When the variable is unset, credential storage behaves as before. Other Codex
 state, including configuration, session transcripts, history, skills, SQLite
 databases, and MCP credentials, continues to use its existing locations. This is
