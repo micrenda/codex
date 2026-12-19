@@ -54,7 +54,7 @@ async fn session(server: &MockServer) -> anyhow::Result<(TempDir, AuthManager, A
         home.path().to_path_buf(),
         AuthCredentialsStoreMode::File,
         AuthKeyringBackendKind::default(),
-    )
+    )?
     .save(&snapshot)?;
     let manager = AuthManager::new(
         home.path().to_path_buf(),
@@ -290,7 +290,7 @@ async fn workspace_switch_does_not_restore_a_logged_out_session() -> anyhow::Res
             home.path().to_path_buf(),
             AuthCredentialsStoreMode::File,
             AuthKeyringBackendKind::default()
-        )
+        )?
         .load()?
         .is_none()
     );
@@ -496,7 +496,7 @@ async fn add_callback_cannot_link_after_same_users_explicit_reauthentication() -
         home.path().into(),
         AuthCredentialsStoreMode::File,
         AuthKeyringBackendKind::default(),
-    );
+    )?;
     let pending = manager.add_account_login(Arc::new(NoMemberships)).await?;
     credentials.tokens.as_mut().unwrap().login_owner_id = Some("new-oauth-owner".into());
     storage.save(&credentials)?;

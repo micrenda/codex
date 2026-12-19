@@ -7,6 +7,7 @@ pub use auth::WorkspaceRoutingRequest;
 pub use auth::WorkspaceRoutingResolver;
 pub use auth::WorkspaceRoutingSession;
 
+mod auth_home;
 mod callback_params;
 mod credential_export;
 mod device_code_auth;
@@ -35,6 +36,9 @@ pub use server::run_login_server;
 pub use success_page::CODEX_OPEN_APP_URL;
 pub use success_page::LoginSuccessPage;
 pub use success_page::LoginSuccessPageBrand;
+
+pub use auth_home::CODEX_AUTH_HOME_ENV_VAR;
+pub use auth_home::resolve_auth_home;
 
 pub use auth::AccountOAuthGrant;
 pub use auth::AccountOAuthGrantLease;

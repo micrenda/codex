@@ -97,6 +97,7 @@ fn cli_refresh_preserves_saved_login_while_explicit_disable_uses_single_login() 
             AuthCredentialsStoreMode::File,
             AuthKeyringBackendKind::Direct,
         )
+        .expect("test storage")
     };
     let desktop = open();
     let cli = open();
@@ -185,7 +186,7 @@ fn explicit_sign_in_recovers_malformed_credentials() -> anyhow::Result<()> {
         home.path().into(),
         AuthCredentialsStoreMode::File,
         AuthKeyringBackendKind::Direct,
-    );
+    )?;
     store.saved_accounts.set_enabled(/*enabled*/ true);
     assert!(store.load().is_err());
     assert!(store.safe_to_auto_logout().is_err());
@@ -224,7 +225,7 @@ fn logout_collects_readable_grants_with_malformed_session_metadata() -> anyhow::
         home.path().into(),
         AuthCredentialsStoreMode::File,
         AuthKeyringBackendKind::Direct,
-    );
+    )?;
     let auth = credential("ada", "team-a")?;
     let mut record = serde_json::to_value(&auth)?;
     record["other_sessions"] = json!("invalid");

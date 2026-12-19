@@ -194,7 +194,7 @@ async fn refresh_without_id_token() -> anyhow::Result<()> {
         codex_home.path().to_path_buf(),
         AuthCredentialsStoreMode::File,
         AuthKeyringBackendKind::default(),
-    );
+    )?;
     let provenance = AccountOAuthProvenance {
         issuer: "https://idp.example".to_string(),
         client_id: "codex-client".to_string(),
@@ -2134,7 +2134,8 @@ async fn workload_identity_auth_is_immutable_and_process_local() {
         codex_home.path().to_path_buf(),
         AuthCredentialsStoreMode::Ephemeral,
         AuthKeyringBackendKind::default(),
-    );
+    )
+    .expect("ephemeral storage");
     assert!(
         ephemeral_storage
             .load()

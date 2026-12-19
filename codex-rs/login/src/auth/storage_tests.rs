@@ -74,7 +74,7 @@ fn refresh_commit_does_not_overwrite_another_writer() -> anyhow::Result<()> {
         home.path().to_path_buf(),
         AuthCredentialsStoreMode::File,
         AuthKeyringBackendKind::default(),
-    );
+    )?;
     let first = serde_json::from_value(json!({"OPENAI_API_KEY":"first"}))?;
     let second = serde_json::from_value(json!({"OPENAI_API_KEY":"second"}))?;
     let stale = serde_json::from_value(json!({"OPENAI_API_KEY":"stale"}))?;
@@ -84,7 +84,7 @@ fn refresh_commit_does_not_overwrite_another_writer() -> anyhow::Result<()> {
         home.path().to_path_buf(),
         AuthCredentialsStoreMode::File,
         AuthKeyringBackendKind::default(),
-    );
+    )?;
     other.save(&second)?;
     assert!(storage.compare_and_save(&first, &stale).is_err());
     assert_eq!(storage.load()?, Some(second));
@@ -404,7 +404,7 @@ fn file_storage_delete_removes_auth_file() -> anyhow::Result<()> {
         dir.path().to_path_buf(),
         AuthCredentialsStoreMode::File,
         AuthKeyringBackendKind::default(),
-    );
+    )?;
     storage.save(&auth_dot_json)?;
     assert!(dir.path().join("auth.json").exists());
     let storage = FileAuthStorage::new(dir.path().to_path_buf());
@@ -421,7 +421,7 @@ fn ephemeral_storage_save_load_delete_is_in_memory_only() -> anyhow::Result<()> 
         dir.path().to_path_buf(),
         AuthCredentialsStoreMode::Ephemeral,
         AuthKeyringBackendKind::default(),
-    );
+    )?;
     let auth_dot_json = AuthDotJson {
         auth_mode: Some(AuthMode::ApiKey),
         openai_api_key: Some("sk-ephemeral".to_string()),
@@ -774,7 +774,7 @@ fn refreshing_the_root_preserves_the_other_grant_and_unknown_fields() -> anyhow:
         home.path().to_path_buf(),
         AuthCredentialsStoreMode::File,
         AuthKeyringBackendKind::Direct,
-    );
+    )?;
     let mut refreshed = root.clone();
     refreshed.tokens.as_mut().unwrap().access_token = "refreshed".into();
     storage.compare_and_save(&root, &refreshed)?;

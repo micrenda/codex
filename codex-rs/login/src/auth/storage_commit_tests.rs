@@ -62,7 +62,7 @@ fn deleting_absent_file_store_does_not_create_home() -> anyhow::Result<()> {
         home.clone(),
         AuthCredentialsStoreMode::File,
         AuthKeyringBackendKind::default(),
-    );
+    )?;
     assert!(!storage.delete()?);
     assert!(!home.try_exists()?);
     Ok(())
@@ -75,7 +75,7 @@ fn write_lock_coordinates_with_existing_auth_lock() -> anyhow::Result<()> {
         home.path().to_path_buf(),
         AuthCredentialsStoreMode::File,
         AuthKeyringBackendKind::default(),
-    );
+    )?;
     let _guard = storage.lock_for_write()?;
     let other_writer = OpenOptions::new()
         .read(true)
@@ -110,7 +110,7 @@ fn commits_respect_another_process_lock() -> anyhow::Result<()> {
         home.path().to_path_buf(),
         AuthCredentialsStoreMode::File,
         AuthKeyringBackendKind::default(),
-    );
+    )?;
     let old: AuthDotJson = serde_json::from_value(serde_json::json!({"OPENAI_API_KEY":"old"}))?;
     let new: AuthDotJson = serde_json::from_value(serde_json::json!({"OPENAI_API_KEY":"new"}))?;
     storage.save(&old)?;
