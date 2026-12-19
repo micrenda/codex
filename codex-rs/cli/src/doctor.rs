@@ -1236,7 +1236,11 @@ fn auth_check(config: &Config, workload_identity_authenticated: bool) -> DoctorC
         "auth storage mode: {:?}",
         config.cli_auth_credentials_store_mode
     ));
-    match codex_login::resolve_auth_home(&config.codex_home) {
+    let auth_home = match config.cli_auth_credentials_store_mode {
+        codex_login::AuthCredentialsStoreMode::Ephemeral => Ok(config.codex_home.to_path_buf()),
+        _ => codex_login::resolve_auth_home(&config.codex_home),
+    };
+    match auth_home {
         Ok(home) => details.push(format!("auth file: {}", home.join("auth.json").display())),
         Err(error) => details.push(format!("auth file: unavailable ({error})")),
     }
