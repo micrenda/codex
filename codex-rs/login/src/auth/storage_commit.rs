@@ -61,6 +61,10 @@ pub(in crate::auth) struct CommittedStorage {
 }
 
 impl CommittedStorage {
+    pub(in crate::auth) fn home(&self) -> &Path {
+        &self.home
+    }
+
     pub(in crate::auth) fn lock(&self) -> std::io::Result<Option<File>> {
         if self.mode == AuthCredentialsStoreMode::Ephemeral {
             return Ok(None);

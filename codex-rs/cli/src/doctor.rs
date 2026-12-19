@@ -1232,12 +1232,18 @@ fn config_toml_details(config: &Config, details: &mut Vec<String>) {
 
 fn auth_check(config: &Config, workload_identity_authenticated: bool) -> DoctorCheck {
     let mut details = Vec::new();
-    let auth_path = config.codex_home.join("auth.json");
     details.push(format!(
         "auth storage mode: {:?}",
         config.cli_auth_credentials_store_mode
     ));
-    details.push(format!("auth file: {}", auth_path.display()));
+    let auth_home = match config.cli_auth_credentials_store_mode {
+        codex_login::AuthCredentialsStoreMode::Ephemeral => Ok(config.codex_home.to_path_buf()),
+        _ => codex_login::resolve_auth_home(&config.codex_home),
+    };
+    match auth_home {
+        Ok(home) => details.push(format!("auth file: {}", home.join("auth.json").display())),
+        Err(error) => details.push(format!("auth file: unavailable ({error})")),
+    }
 
     let env_auth_vars = [
         OPENAI_API_KEY_ENV_VAR,

@@ -4,6 +4,19 @@ use tempfile::TempDir;
 use super::should_delay_startup_composer_for_first_login;
 
 #[test]
+fn explicit_auth_home_does_not_infer_first_login_from_default_home() -> std::io::Result<()> {
+    let root = TempDir::new()?;
+    let system = AbsolutePathBuf::from_absolute_path(root.path().join("system.toml"))?;
+    assert!(!should_delay_startup_composer_for_first_login(
+        &root.path().join("missing-default-home"),
+        Ok(system),
+        || panic!("an explicit credential namespace needs the normal auth lookup"),
+        |name| (name == codex_login::CODEX_AUTH_HOME_ENV_VAR).then(|| "/selected/auth".into()),
+    ));
+    Ok(())
+}
+
+#[test]
 fn startup_delays_composer_for_homes_without_authentication_state() -> std::io::Result<()> {
     let temporary_directory = TempDir::new()?;
     let codex_home = temporary_directory.path().join("codex-home");

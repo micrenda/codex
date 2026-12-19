@@ -506,7 +506,7 @@ impl CodexAuth {
                     codex_home.to_path_buf(),
                     storage_mode,
                     keyring_backend_kind,
-                );
+                )?;
                 Ok(Self::Chatgpt(ChatgptAuth { state, storage }))
             }
             AuthMode::ChatgptAuthTokens => Ok(Self::ChatgptAuthTokens(ChatgptAuthTokens { state })),
@@ -942,7 +942,8 @@ impl CodexAuth {
             PathBuf::from(format!("dummy-chatgpt-auth-{dummy_auth_id}")),
             AuthCredentialsStoreMode::Ephemeral,
             AuthKeyringBackendKind::default(),
-        );
+        )
+        .expect("ephemeral storage does not resolve CODEX_AUTH_HOME");
         Self::Chatgpt(ChatgptAuth { state, storage })
     }
 
@@ -1114,14 +1115,16 @@ fn logout_store(
     keyring_backend_kind: AuthKeyringBackendKind,
     grants: Option<&mut Vec<AuthDotJson>>,
 ) -> std::io::Result<bool> {
-    if auth_credentials_store_mode == AuthCredentialsStoreMode::File && !codex_home.try_exists()? {
-        return Ok(false);
-    }
     let storage = create_auth_storage(
         codex_home.to_path_buf(),
         auth_credentials_store_mode,
         keyring_backend_kind,
-    );
+    )?;
+    if auth_credentials_store_mode == AuthCredentialsStoreMode::File
+        && !storage.home().try_exists()?
+    {
+        return Ok(false);
+    }
     let _commit = storage.lock_for_write()?;
     storage.delete_for_logout(grants)
 }
@@ -1311,13 +1314,14 @@ pub(crate) fn save_auth_with_policy(
         codex_home.to_path_buf(),
         auth_credentials_store_mode,
         keyring_backend_kind,
-    );
+    )?;
     Arc::make_mut(&mut storage).saved_accounts = saved_accounts;
     let _commit = storage.lock_for_write()?;
     storage.save(auth)
 }
 
-/// Load the raw stored auth payload without applying environment overrides.
+/// Load the raw stored auth payload without selecting environment-provided tokens.
+/// Honors `CODEX_AUTH_HOME` when selecting a persistent credential namespace.
 ///
 /// Returns `None` when no credentials are stored. Prefer `AuthManager` for
 /// ordinary production reads; this helper is for tests and write-side
@@ -1332,7 +1336,7 @@ pub fn load_auth_dot_json(
         codex_home.to_path_buf(),
         auth_credentials_store_mode,
         keyring_backend_kind,
-    );
+    )?;
     storage.load()
 }
 
@@ -1713,7 +1717,7 @@ async fn load_auth(
         codex_home.to_path_buf(),
         AuthCredentialsStoreMode::Ephemeral,
         AuthKeyringBackendKind::default(),
-    );
+    )?;
     if let Some(auth_dot_json) = load_stored_auth(ephemeral_storage).await?
         && auth_mode_is_allowed(allowed_login_methods, auth_dot_json.resolved_mode())
     {
@@ -1785,7 +1789,7 @@ async fn load_auth(
         codex_home.to_path_buf(),
         auth_credentials_store_mode,
         keyring_backend_kind,
-    );
+    )?;
     let auth_dot_json = match load_stored_auth(storage).await? {
         Some(auth) => auth,
         None => return Ok(None),
@@ -3016,7 +3020,7 @@ impl AuthManager {
         let stored = tokio::task::spawn_blocking(move || {
             originator.sync_scope(|| {
                 let _commit = auth_storage_commit_guard()?;
-                create_auth_storage(home, mode, backend).load_account_grant()
+                create_auth_storage(home, mode, backend)?.load_account_grant()
             })
         })
         .await

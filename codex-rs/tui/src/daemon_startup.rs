@@ -84,6 +84,8 @@ pub(super) fn exclusion(
         Some(OSS_ENDPOINT_EXCLUSION)
     } else if workload_identity_selected {
         Some("workload identity")
+    } else if env_set(codex_login::CODEX_AUTH_HOME_ENV_VAR) {
+        Some("credential storage (CODEX_AUTH_HOME)")
     } else if env_set(codex_exec_server::CODEX_EXEC_SERVER_URL_ENV_VAR) {
         Some("executor selection (CODEX_EXEC_SERVER_URL)")
     } else if cli.config_profile_v2.is_some() {
