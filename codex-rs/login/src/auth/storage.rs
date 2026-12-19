@@ -58,7 +58,7 @@ use codex_secrets::SecretsBackendKind;
 use codex_secrets::SecretsManager;
 use once_cell::sync::Lazy;
 
-/// Expected structure for $CODEX_HOME/auth.json.
+/// Expected structure for the selected CLI credential namespace's auth.json.
 #[derive(Deserialize, Serialize, Clone, Debug, PartialEq)]
 pub struct AuthDotJson {
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -932,9 +932,28 @@ pub(super) fn create_auth_storage(
     codex_home: PathBuf,
     mode: AuthCredentialsStoreMode,
     keyring_backend_kind: AuthKeyringBackendKind,
-) -> Arc<CommittedStorage> {
+) -> std::io::Result<Arc<CommittedStorage>> {
     let keyring_store: Arc<dyn KeyringStore> = Arc::new(DefaultKeyringStore);
-    create_auth_storage_with_store(codex_home, mode, keyring_store, keyring_backend_kind)
+    create_auth_storage_from_env(codex_home, mode, keyring_store, keyring_backend_kind)
+}
+
+fn create_auth_storage_from_env(
+    codex_home: PathBuf,
+    mode: AuthCredentialsStoreMode,
+    keyring_store: Arc<dyn KeyringStore>,
+    keyring_backend_kind: AuthKeyringBackendKind,
+) -> std::io::Result<Arc<CommittedStorage>> {
+    let home = if mode == AuthCredentialsStoreMode::Ephemeral {
+        codex_home
+    } else {
+        crate::resolve_auth_home(&codex_home)?
+    };
+    Ok(create_auth_storage_with_store(
+        home,
+        mode,
+        keyring_store,
+        keyring_backend_kind,
+    ))
 }
 
 fn create_auth_storage_with_store(
@@ -986,3 +1005,7 @@ fn create_keyring_auth_storage(
 #[cfg(test)]
 #[path = "storage_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "auth_home_tests.rs"]
+mod auth_home_tests;

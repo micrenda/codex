@@ -67,6 +67,11 @@ async fn package_update_runs_outside_the_project() -> anyhow::Result<()> {
     std::fs::write(&settings, "{invalid")?;
     for (key, value, reason) in [
         (
+            codex_login::CODEX_AUTH_HOME_ENV_VAR,
+            "/selected/auth",
+            "CODEX_AUTH_HOME is set",
+        ),
+        (
             CODEX_ACCESS_TOKEN_ENV_VAR,
             "test",
             "CODEX_ACCESS_TOKEN is set",

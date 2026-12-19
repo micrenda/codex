@@ -21,7 +21,8 @@ pub(super) fn should_delay_startup_composer_for_first_login(
         credential
             .to_str()
             .is_some_and(|value| !value.trim().is_empty())
-    }) || environment_variable(OPENAI_FEDERATION_RULE_ID_ENV_VAR).is_some()
+    }) || environment_variable(codex_login::CODEX_AUTH_HOME_ENV_VAR).is_some()
+        || environment_variable(OPENAI_FEDERATION_RULE_ID_ENV_VAR).is_some()
         || environment_variable(OPENAI_IDENTITY_TOKEN_FILE_ENV_VAR).is_some()
     {
         return false;

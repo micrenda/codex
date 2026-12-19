@@ -605,6 +605,131 @@ model_catalog_url = "{server_uri}/v1/models"
 }
 
 #[tokio::test]
+async fn auth_home_release_refreshes_versioned_catalog_for_each_selected_account() -> Result<()> {
+    let home = TempDir::new()?;
+    let free_home = TempDir::new()?;
+    let plus_home = TempDir::new()?;
+    let backend = MockServer::start().await;
+    let transcript = home.path().join("sessions/existing.jsonl");
+    std::fs::create_dir(home.path().join("sessions"))?;
+    std::fs::write(&transcript, "synthetic transcript remains here")?;
+    std::fs::write(
+        home.path().join("config.toml"),
+        format!(
+            "cli_auth_credentials_store = \"file\"\nopenai_base_url = \"{}/backend-api/codex\"\nchatgpt_base_url = \"{}/backend-api\"\n",
+            backend.uri(),
+            backend.uri(),
+        ),
+    )?;
+    for (auth_home, account, plan, slug) in [
+        (
+            &free_home,
+            "synthetic-free-account",
+            "free",
+            "synthetic-free-model",
+        ),
+        (
+            &plus_home,
+            "synthetic-plus-account",
+            "plus",
+            "synthetic-plus-model",
+        ),
+    ] {
+        write_chatgpt_auth(
+            auth_home.path(),
+            ChatGptAuthFixture::new("synthetic-access-token")
+                .account_id(account)
+                .chatgpt_account_id(account)
+                .chatgpt_user_id(account)
+                .email(format!("{account}@example.invalid"))
+                .plan_type(plan),
+            AuthCredentialsStoreMode::File,
+        )?;
+        let model = ModelInfo {
+            visibility: ModelVisibility::List,
+            ..model_info_from_slug(slug)
+        };
+        Mock::given(method("GET"))
+            .and(path("/backend-api/codex/models"))
+            .and(query_param("client_version", "0.179.0"))
+            .and(header("chatgpt-account-id", account))
+            .respond_with(ResponseTemplate::new(200).set_body_json(ModelsResponse {
+                models: vec![model],
+            }))
+            .mount(&backend)
+            .await;
+    }
+    let free_credentials = std::fs::read(free_home.path().join("auth.json"))?;
+    let plus_credentials = std::fs::read(plus_home.path().join("auth.json"))?;
+    let mut previous_requests = 0;
+    for (index, (auth_home, expected_slug)) in [
+        (&free_home, "synthetic-free-model"),
+        (&free_home, "synthetic-free-model"),
+        (&plus_home, "synthetic-plus-model"),
+        (&free_home, "synthetic-free-model"),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        if index == 1 {
+            let cache_path = home.path().join("models_cache.json");
+            let mut cache: serde_json::Value =
+                serde_json::from_slice(&std::fs::read(&cache_path)?)?;
+            cache["client_version"] = json!("0.0.0");
+            cache["models"][0]["slug"] = json!("synthetic-legacy-model");
+            std::fs::write(cache_path, serde_json::to_vec(&cache)?)?;
+        }
+        let mut server = TestAppServer::builder()
+            .with_codex_home(home.path())
+            .without_auto_env()
+            .without_managed_config()
+            .with_env_overrides(app_test_support::CLEARED_OPENAI_AUTH_ENV)
+            .with_env_overrides(&[("CODEX_AUTH_HOME", auth_home.path().to_str())])
+            .build_initialized()
+            .await?;
+        let response: ModelListResponse = server
+            .request(|request_id| ClientRequest::ModelList {
+                request_id,
+                params: ModelListParams::default(),
+            })
+            .await?;
+        assert_eq!(
+            response
+                .data
+                .iter()
+                .map(|model| model.model.as_str())
+                .collect::<Vec<_>>(),
+            vec![expected_slug],
+        );
+        server.shutdown_gracefully().await?;
+        let cache: serde_json::Value =
+            serde_json::from_slice(&std::fs::read(home.path().join("models_cache.json"))?)?;
+        assert_eq!(cache["client_version"], "0.179.0");
+        let requests = backend.received_requests().await.unwrap();
+        let model_requests = requests
+            .iter()
+            .filter(|request| request.url.path() == "/backend-api/codex/models")
+            .count();
+        assert!(model_requests > previous_requests);
+        previous_requests = model_requests;
+    }
+    assert_eq!(
+        std::fs::read(free_home.path().join("auth.json"))?,
+        free_credentials
+    );
+    assert_eq!(
+        std::fs::read(plus_home.path().join("auth.json"))?,
+        plus_credentials
+    );
+    assert!(!home.path().join("auth.json").exists());
+    assert_eq!(
+        std::fs::read_to_string(transcript)?,
+        "synthetic transcript remains here"
+    );
+    Ok(())
+}
+
+#[tokio::test]
 async fn list_models_uses_display_order_and_marks_the_selection_default() -> Result<()> {
     let home = TempDir::new()?;
     let backend = MockServer::start().await;

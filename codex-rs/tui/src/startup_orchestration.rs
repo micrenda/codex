@@ -957,6 +957,7 @@ pub(super) async fn run_main_inner(
                 Some("--strict-config") => "strict_config",
                 Some("--dangerously-bypass-hook-trust") => "bypass_hook_trust",
                 Some("workload identity") => "workload_identity",
+                Some("credential storage (CODEX_AUTH_HOME)") => "auth_home",
                 Some("executor selection (CODEX_EXEC_SERVER_URL)") => "exec_server_url",
                 Some("custom configuration loader") => "custom_config_loader",
                 Some(daemon_startup::CONFIG_OVERRIDE_EXCLUSION) => "config_override",
